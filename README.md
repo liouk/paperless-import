@@ -4,8 +4,6 @@ Label a Gmail message to import its PDF attachments into Paperless-ngx.
 The importer resumes interrupted work and relabels the message only after
 all its PDFs succeed.
 
-![Dry run preview showing an invoice and its tags](preview.svg)
-
 ## Install
 
 Requires Go 1.25+, the Google Workspace CLI (`gws`) and Paperless-ngx.
