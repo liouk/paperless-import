@@ -1,4 +1,4 @@
-# Copy to ~/.config/toolshed/paperless-import/config.yaml.
+# Copy to ~/.config/paperless-import/config.yaml.
 # Set PAPERLESS_TOKEN in your shell before running.
 gmail:
   source_label: paperless-import
@@ -6,7 +6,7 @@ gmail:
   page_limit: 1000
 
 paperless:
-  url: https://paperless.example
+  url: https://paperless.example.com
   token_env: PAPERLESS_TOKEN
   api_version: "10"
   tags:
@@ -14,11 +14,12 @@ paperless:
     - gmail
   duplicate_tag: duplicate
 
-storage:
-  download_dir: ~/.local/share/toolshed/paperless-import/downloads
-
-state:
-  database: ~/.local/state/toolshed/paperless-import/import-state.sqlite3
+# Optional sender rules. Remove this example or adapt it to your mail.
+rules:
+  - from: billing@example.com
+    correspondent: Example Energy
+    document_type: Invoice
+    tags: [utilities]
 
 runtime:
   poll_interval_seconds: 10

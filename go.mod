@@ -1,4 +1,4 @@
-module toolshed/paperless-import
+module github.com/liouk/toolshed/paperless-import
 
 go 1.25.0
 

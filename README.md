@@ -1,133 +1,42 @@
-# Gmail to Paperless importer
+# paperless-import
 
-`paperless-import` is a Go CLI that imports PDF attachments from Gmail messages
-carrying the configured source label. Applying that Gmail label opts a message
-into import. `gws` handles Gmail access; the importer talks to Paperless-ngx's
-REST API.
+Label a Gmail message to import its PDF attachments into Paperless-ngx.
+The importer resumes interrupted work and relabels the message only after
+all its PDFs succeed.
 
-## Build and configure
+![Dry run preview showing an invoice and its tags](preview.svg)
 
-1. Install Go 1.25 or newer and the `gws` CLI. Authenticate `gws` with access
-   to read Gmail and modify message labels.
-2. Copy `config.example.yaml` to
-   `~/.config/toolshed/paperless-import/config.yaml`, then set the Paperless
-   URL, Gmail labels, Paperless tags, and any sender rules:
+## Install
 
-   ```sh
-   mkdir -p ~/.config/toolshed/paperless-import
-   cp config.example.yaml ~/.config/toolshed/paperless-import/config.yaml
-   ```
+Requires Go 1.25+, the Google Workspace CLI (`gws`) and Paperless-ngx.
 
-3. Set the Paperless API token in the configured environment variable. With
-   the example config:
-
-   ```sh
-   export PAPERLESS_TOKEN='your-paperless-api-token'
-   ```
-
-4. Build the executable:
-
-   ```sh
-   go build -o paperless-import .
-   ```
-
-   To use the command from anywhere in your shell, point the existing
-   `/usr/local/bin/paperless-import` link at this Go executable (run from this
-   directory; `sudo` may be required):
-
-   ```sh
-   sudo ln -sf "$PWD/paperless-import" /usr/local/bin/paperless-import
-   ```
-
-5. Run a dry run first, then run the importer for real:
-
-   ```sh
-   ./paperless-import --dry-run
-   ./paperless-import
-   ./paperless-import --limit 10
-   ```
-
-Use `./paperless-import --help` for options. Pass `--config /path/to/config.yaml`
-to load a different config file. Go downloads the modules in `go.mod` when you
-build; the resulting executable does not need a Python environment. The `gws`
-CLI remains a runtime dependency for Gmail access.
-
-`--limit N` caps documents imported in this run; Gmail attachments are downloaded
-only for the remaining slots. Previously staged uploads and retries count toward
-the limit. Attachments beyond the limit stay in Gmail for the next run; files
-already staged remain staged. `0` means unlimited. An email is labeled imported
-only after all its PDFs have succeeded. Existing Paperless tasks are still
-polled. With `--dry-run`, previously staged files count toward the limit and only
-enough additional attachments are downloaded to fill the remaining slots.
-
-Gmail labels must already exist. On a normal run, missing Paperless tags,
-correspondents, and document types prompt for creation. Answering `n` skips only
-that tag or metadata field and continues. Missing custom fields are warned about
-and skipped; the importer never creates them. Dry runs never prompt or create
-objects; they report missing targets and omit them from the preview.
-
-Rules can match the sender email address exactly (`from`, ignoring case), a
-case-insensitive substring of the sender display name (`from_name_contains`),
-or both. When both are set, both must match. Rule tags are merged with
-`paperless.tags`, with duplicates removed. Unmatched messages get only the
-global tags and leave correspondent and document type to Paperless. For example:
-
-```yaml
-rules:
-  - from: rechnung@notify.mymaid.ch
-    correspondent: MyMaid
-    document_type: Invoice
-    tags:
-      - mymaid
-    custom_fields:
-      Person: Ilias
-  - from_name_contains: "Dello Preite"
-    correspondent: Dello Preite
+```sh
+go install github.com/liouk/toolshed/paperless-import@latest
 ```
 
-If multiple rules match, the rule with more matching criteria wins. Ties prefer
-an exact sender address, then the longer display-name substring.
+From a checkout, run `make install` in this directory to use `~/.local/bin`.
 
-For Paperless Select custom fields, use the option label in the config. The
-importer resolves it to the option ID required by the API. Other custom field
-types are sent using the configured YAML value.
+## Quick start
 
-## Dry run
+1. Authenticate `gws` to read Gmail and change message labels.
+2. Save the [example config](config.example.yaml) as
+   `~/.config/paperless-import/config.yaml`. Set your Paperless URL and
+   supply the API token through `PAPERLESS_TOKEN`.
+3. Create both Gmail labels and apply the source label to one message with a PDF.
 
-`--dry-run` downloads and stages new PDFs, resumes and reports any previously
-submitted Paperless tasks, and lists the files and tags that would be uploaded.
-It does not send document uploads, change Paperless tags, or modify Gmail labels.
-Newly staged files remain ready for a later normal run. Since no Paperless task
-is created for a simulated upload, the report can show `ready to upload`, but
-cannot show a Paperless processing status for that file.
+## Usage
 
-## Resume and duplicate handling
+```sh
+paperless-import --dry-run --limit 1  # Preview one document
+paperless-import --limit 1            # Import it
+paperless-import                      # Process the rest
+```
 
-SQLite tracks each Gmail message and attachment, its downloaded path and SHA-256
-hash, Paperless task UUID, document ID, and state. Each run resumes saved tasks
-and staged files before discovering new mail. A timed-out or disconnected
-upload is recorded as `uncertain` and is not automatically retried, because
-Paperless may have accepted it without the importer receiving the task UUID.
+A dry run downloads PDFs and saves local state. It leaves Gmail labels
+and Paperless documents unchanged.
 
-Each uploaded document is titled `{sender email} - {email subject}`. Emails
-without a subject use `(no subject)`.
+## Configuration
 
-After a Paperless task succeeds, the importer retrieves the created document.
-If its `duplicate_documents` list is non-empty, the importer adds the configured
-`duplicate` tag to the newly created document. The existing matching documents
-are left unchanged.
-
-The Gmail source label is removed and the imported label is added only after
-every PDF attachment in that message has completed successfully. Failures and
-duplicate-rejected tasks remain in the database and retain their source label
-for review.
-
-By default, downloaded PDFs are stored under
-`~/.local/share/toolshed/paperless-import/downloads/`, and the SQLite database
-is stored at
-`~/.local/state/toolshed/paperless-import/import-state.sqlite3`. These follow
-the XDG data/state layout and can be overridden in `config.yaml`. Keep both
-locations between runs to preserve resume behavior.
-
-The earlier `paperless-import.py` and `download_paperless_pdfs.py` scripts are
-still present as Python references; the Go CLI is the current importer.
+Use sender rules to assign tags, correspondents and document types.
+Keep the download directory and SQLite database between runs. Check
+uploads marked `uncertain` in Paperless before retrying them.

@@ -48,8 +48,35 @@ type MatchingRule struct {
 	CustomFields     map[string]any `yaml:"custom_fields"`
 }
 
+func defaultConfigPath() (string, error) {
+	root, err := os.UserConfigDir()
+	if err != nil {
+		return "", err
+	}
+	path := filepath.Join(root, "paperless-import", "config.yaml")
+	if _, err := os.Stat(path); !os.IsNotExist(err) {
+		return path, nil
+	}
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return path, nil
+	}
+	old := filepath.Join(home, ".config", "toolshed", "paperless-import", "config.yaml")
+	if _, err := os.Stat(old); os.IsNotExist(err) {
+		return path, nil
+	}
+	return old, nil
+}
+
 func loadConfig(path string) (Config, error) {
 	var c Config
+	if path == "" {
+		var err error
+		path, err = defaultConfigPath()
+		if err != nil {
+			return c, err
+		}
+	}
 	resolved, err := expandPath(path)
 	if err != nil {
 		return c, err

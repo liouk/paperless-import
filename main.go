@@ -8,7 +8,7 @@ import (
 )
 
 func main() {
-	configPath := flag.String("config", "~/.config/toolshed/paperless-import/config.yaml", "path to YAML configuration")
+	configPath := flag.String("config", "", "path to YAML config (default: ~/.config/paperless-import/config.yaml on Linux)")
 	dryRun := flag.Bool("dry-run", false, "download and report what would be uploaded; do not upload or change labels/tags")
 	limit := flag.Int("limit", 0, "maximum documents to import in this run; also limits downloads (0 means unlimited)")
 	flag.Usage = func() {
