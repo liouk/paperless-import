@@ -48,34 +48,14 @@ type MatchingRule struct {
 	CustomFields     map[string]any `yaml:"custom_fields"`
 }
 
-func defaultConfigPath() (string, error) {
-	root, err := os.UserConfigDir()
-	if err != nil {
-		return "", err
-	}
-	path := filepath.Join(root, "paperless-import", "config.yaml")
-	if _, err := os.Stat(path); !os.IsNotExist(err) {
-		return path, nil
-	}
-	home, err := os.UserHomeDir()
-	if err != nil {
-		return path, nil
-	}
-	old := filepath.Join(home, ".config", "toolshed", "paperless-import", "config.yaml")
-	if _, err := os.Stat(old); os.IsNotExist(err) {
-		return path, nil
-	}
-	return old, nil
-}
-
 func loadConfig(path string) (Config, error) {
 	var c Config
 	if path == "" {
-		var err error
-		path, err = defaultConfigPath()
+		root, err := os.UserConfigDir()
 		if err != nil {
 			return c, err
 		}
+		path = filepath.Join(root, "paperless-import", "config.yaml")
 	}
 	resolved, err := expandPath(path)
 	if err != nil {
@@ -177,7 +157,7 @@ func loadConfig(path string) (Config, error) {
 			home, _ := os.UserHomeDir()
 			root = filepath.Join(home, ".local", "share")
 		}
-		c.Storage.DownloadDir = filepath.Join(root, "toolshed", "paperless-import", "downloads")
+		c.Storage.DownloadDir = filepath.Join(root, "paperless-import", "downloads")
 	}
 	if c.State.Database == "" {
 		root := os.Getenv("XDG_STATE_HOME")
@@ -185,7 +165,7 @@ func loadConfig(path string) (Config, error) {
 			home, _ := os.UserHomeDir()
 			root = filepath.Join(home, ".local", "state")
 		}
-		c.State.Database = filepath.Join(root, "toolshed", "paperless-import", "import-state.sqlite3")
+		c.State.Database = filepath.Join(root, "paperless-import", "import-state.sqlite3")
 	}
 	return c, nil
 }
