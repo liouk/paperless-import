@@ -11,7 +11,7 @@ all its PDFs succeed.
 Requires Go 1.25+, the Google Workspace CLI (`gws`) and Paperless-ngx.
 
 ```sh
-go install github.com/liouk/toolshed/paperless-import@latest
+go install github.com/liouk/paperless-import@latest
 ```
 
 From a checkout, run `make install` in this directory to use `~/.local/bin`.
